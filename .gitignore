@@ -1,0 +1,19 @@
+# Dependencies
+node_modules
+
+# Bundled portable Node.js (setup convenience, not project source)
+_node_temp/
+
+# Environment / secrets
+.env
+.env.local
+.claude/settings.local.json
+
+# Logs
+*.log
+logs
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
