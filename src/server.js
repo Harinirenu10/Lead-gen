@@ -2,6 +2,15 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { initializeDatabase } from './db/init.js';
+import { ensureDocumentProcessingSchema } from './db/migrations/addDocumentProcessingSchema.js';
+import { ensureSbiCustomerSchema } from './db/migrations/addSbiCustomerSchema.js';
+import { ensureProbe42DemoSchema } from './db/migrations/addProbe42DemoSchema.js';
+import { ensureTenderProposalSchema } from './db/migrations/addTenderProposalSchema.js';
+import { ensureLeadQualificationSchema } from './db/migrations/addLeadQualificationSchema.js';
+import { ensureProposalGenerationSchema } from './db/migrations/addProposalGenerationSchema.js';
+import { ensureProposalReviewSchema } from './db/migrations/addProposalReviewSchema.js';
+import { ensureCommunicationPreparationSchema } from './db/migrations/addCommunicationPreparationSchema.js';
+import { ensureLeadSignalsSchema } from './db/migrations/addLeadSignalsSchema.js';
 import discoveryRoutes from './routes/discovery.js';
 import proposalsRoutes from './routes/proposals.js';
 import authRoutes from './routes/auth.js';
@@ -11,6 +20,10 @@ import sourcesRoutes from './routes/sources.js';
 import sourceUrlsRoutes from './routes/sourceUrls.js';
 import researchHistoryRoutes from './routes/researchHistory.js';
 import activityLogsRoutes from './routes/activityLogs.js';
+import leadAnalysisRoutes from './routes/leadAnalysis.js';
+import tendersRoutes from './routes/tenders.js';
+import tenderProposalsRoutes from './routes/tenderProposals.js';
+import leadsRoutes from './routes/leads.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -35,6 +48,10 @@ app.use('/api/sources', sourcesRoutes);
 app.use('/api/source-urls', sourceUrlsRoutes);
 app.use('/api/research-history', researchHistoryRoutes);
 app.use('/api/activity-logs', activityLogsRoutes);
+app.use('/api/lead-analysis', leadAnalysisRoutes);
+app.use('/api/tenders', tendersRoutes);
+app.use('/api/tender-proposals', tenderProposalsRoutes);
+app.use('/api/leads', leadsRoutes);
 
 // Root route for sanity check
 app.get('/', (req, res) => {
@@ -59,7 +76,22 @@ async function startServer() {
   try {
     console.log('Initializing MySQL database...');
     await initializeDatabase();
-    
+
+    // Ensures the tenders-workflow tables (tenders itself, plus the
+    // SBI-check/health-check/proposal demo tables) exist before the server
+    // starts accepting requests — same idempotent guarded-ALTER pattern as
+    // initializeDatabase() above, just for tables owned by jobs/features
+    // that run independently of server boot rather than schema.sql.
+    await ensureDocumentProcessingSchema();
+    await ensureSbiCustomerSchema();
+    await ensureProbe42DemoSchema();
+    await ensureTenderProposalSchema();
+    await ensureLeadQualificationSchema();
+    await ensureLeadSignalsSchema();
+    await ensureProposalGenerationSchema();
+    await ensureProposalReviewSchema();
+    await ensureCommunicationPreparationSchema();
+
     app.listen(PORT, () => {
       console.log(`====================================================`);
       console.log(`SBI LeadGen Intelligence Platform Backend is ONLINE`);

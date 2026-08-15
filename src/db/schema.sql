@@ -150,6 +150,10 @@ CREATE TABLE IF NOT EXISTS scraping_jobs (
   started_at TIMESTAMP NULL DEFAULT NULL,
   completed_at TIMESTAMP NULL DEFAULT NULL,
   records_found INT DEFAULT 0,
+  cards_scanned INT DEFAULT 0,
+  inserted_count INT DEFAULT 0,
+  duplicate_count INT DEFAULT 0,
+  failed_count INT DEFAULT 0,
   error_message TEXT,
   CONSTRAINT fk_scraping_jobs_source_url FOREIGN KEY (source_url_id) REFERENCES source_urls(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -162,6 +166,23 @@ CREATE TABLE IF NOT EXISTS scraped_documents (
   metadata_json JSON,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_scraped_documents_job FOREIGN KEY (scraping_job_id) REFERENCES scraping_jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Milestone 4: candidate lead profiles produced by LLM profiling of
+-- scraped_documents rows. review_status is the human-in-the-loop gate —
+-- rows sit at 'Pending' until a reviewer (future UI) approves/rejects them.
+-- UNIQUE on scraped_document_id backstops the "not yet profiled" check the
+-- profiling job runs at query time.
+CREATE TABLE IF NOT EXISTS lead_profiles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  scraped_document_id INT NOT NULL,
+  lead_score INT NOT NULL,
+  summary TEXT,
+  raw_llm_response JSON,
+  review_status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_lead_profiles_document FOREIGN KEY (scraped_document_id) REFERENCES scraped_documents(id) ON DELETE CASCADE,
+  CONSTRAINT uq_lead_profiles_document UNIQUE (scraped_document_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS research_history (
@@ -184,4 +205,31 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   description TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_activity_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- lead_category_settings — PROPOSED, NOT YET LIVE.
+-- Backs the Settings → Lead Management per-category scoring/config tabs
+-- (frontend/src/components/settings/LeadCategorySettings.tsx). Created by the
+-- idempotent migration src/db/migrations/addLeadCategorySettings.js, which is
+-- intentionally NOT run at server boot yet, and served by src/routes/settings.js,
+-- which is intentionally NOT mounted yet. Until switched on (see the TODO in
+-- settings.js) the frontend persists these settings to localStorage only and
+-- says so honestly. Listed here so the canonical schema file documents the
+-- intended shape. score_thresholds holds admin cutoffs for score types that
+-- do not yet exist as computed values anywhere in this DB (only
+-- opportunity_score/risk_score/lead_score are real — see scoringRules.js).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lead_category_settings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  category_key VARCHAR(100) NOT NULL,
+  tender_value_min BIGINT NOT NULL DEFAULT 0,
+  tender_value_max BIGINT NOT NULL DEFAULT 100000000,
+  decision_window_days INT NOT NULL DEFAULT 30,
+  score_thresholds JSON NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_lead_category_settings_key UNIQUE (category_key),
+  CONSTRAINT chk_lcs_value_range CHECK (tender_value_max >= tender_value_min),
+  CONSTRAINT chk_lcs_window CHECK (decision_window_days BETWEEN 1 AND 365)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as sourceController from '../controllers/sourceController.js';
-import { authenticateToken, authorizeRoles } from '../middleware/auth.js';
+import { attachSystemUser } from '../middleware/systemUser.js';
 
 const router = Router();
 
-router.use(authenticateToken, authorizeRoles('Admin', 'Relationship Manager'));
+router.use(attachSystemUser);
 
 router.get('/', sourceController.list);
 router.get('/:id', sourceController.getById);

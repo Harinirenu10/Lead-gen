@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as userController from '../controllers/userController.js';
-import { authenticateToken, authorizeRoles } from '../middleware/auth.js';
+import { attachSystemUser } from '../middleware/systemUser.js';
 
 const router = Router();
 
-router.use(authenticateToken, authorizeRoles('Admin', 'Relationship Manager'));
+router.use(attachSystemUser);
 
 // GET /api/users/profile
 router.get('/profile', userController.getProfile);

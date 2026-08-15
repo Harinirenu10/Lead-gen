@@ -1,15 +1,10 @@
 import { BACKEND_URL } from '../constants/dashboard';
+import { getToken, setToken, login, logout } from './authApi';
 
-const TOKEN_KEY = 'sbi_source_registry_token';
-
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
-}
+// Auth (login/logout/token storage) now lives in authApi.js — shared with
+// AuthContext — and is re-exported here so existing imports of these
+// names from this file (e.g. SourceRegistry.jsx) keep working unchanged.
+export { getToken, setToken, login, logout };
 
 async function parseJson(response) {
   const data = await response.json().catch(() => ({}));
@@ -35,21 +30,6 @@ function buildQuery(params) {
   });
   const query = search.toString();
   return query ? `?${query}` : '';
-}
-
-export async function login(email, password) {
-  const response = await fetch(`${BACKEND_URL}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const data = await parseJson(response);
-  setToken(data.token);
-  return data;
-}
-
-export function logout() {
-  setToken(null);
 }
 
 export async function fetchSources(params) {

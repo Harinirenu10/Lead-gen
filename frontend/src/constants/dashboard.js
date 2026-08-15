@@ -13,7 +13,7 @@ import {
 } from 'react-icons/fi';
 import { RiGovernmentLine } from 'react-icons/ri';
 
-export const BACKEND_URL = window.BACKEND_URL || 'http://localhost:5050';
+export const BACKEND_URL = window.BACKEND_URL || 'http://localhost:5000';
 
 export const SECTORS = ['Agriculture', 'SaaS', 'Fintech', 'Logistics', 'Healthcare'];
 

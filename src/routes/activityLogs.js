@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as activityLogController from '../controllers/activityLogController.js';
-import { authenticateToken, authorizeRoles } from '../middleware/auth.js';
+import { attachSystemUser } from '../middleware/systemUser.js';
 
 const router = Router();
 
-router.use(authenticateToken, authorizeRoles('Admin', 'Relationship Manager'));
+router.use(attachSystemUser);
 
 // Read-only — no create/update/delete routes are exposed for activity logs.
 router.get('/', activityLogController.list);

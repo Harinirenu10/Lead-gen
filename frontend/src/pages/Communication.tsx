@@ -16,7 +16,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import StatusBadge from '../components/ui/StatusBadge';
 import type { StatusTone } from '../components/ui/StatusBadge';
-import ScoreBreakdown from '../components/leads/ScoreBreakdown';
+import { ScoreBreakdownToggle, ScoreBreakdownPanel } from '../components/leads/ScoreBreakdown';
 import type { QualificationFactors } from '../components/leads/ScoreBreakdown';
 import { fetchLeadById, fetchLeadCommunication, fetchLeads, prepareLeadCommunication, reviewLeadCommunication } from '../services/leadsApi';
 import { formatDate, tenderTitleFrom, tenderLocation } from '../utils/tenderFormatters';
@@ -302,6 +302,7 @@ function CommunicationPanel({ tenderId }: { tenderId: string }) {
   const queryClient = useQueryClient();
   const [reviewComment, setReviewComment] = useState('');
   const [pendingDecision, setPendingDecision] = useState<string | null>(null);
+  const [scoreBreakdownExpanded, setScoreBreakdownExpanded] = useState(false);
 
   // Editable working copy of the recipient/subject/message. Seeded from the
   // real proposal-derived data (communication.contactEmail/subject/body)
@@ -421,15 +422,23 @@ function CommunicationPanel({ tenderId }: { tenderId: string }) {
         <div className="rounded-xl border border-hairline bg-surface-muted p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Qualification (Deterministic — Authoritative)</p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Qualification Score" value={lead.qualification_score} />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Qualification Score</p>
+              <div className="mt-1 flex items-center gap-1.5">
+                <p className="text-sm font-medium text-ink">{lead.qualification_score ?? <span className="text-ink-muted">—</span>}</p>
+                {lead.qualification_score != null && (
+                  <ScoreBreakdownToggle expanded={scoreBreakdownExpanded} onToggle={() => setScoreBreakdownExpanded((value) => !value)} />
+                )}
+              </div>
+            </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Lead Status</p>
               <StatusBadge tone={QUALIFICATION_TONE[lead.lead_status] ?? 'neutral'} className="mt-1">{lead.lead_status}</StatusBadge>
             </div>
           </div>
-          {lead.qualification_score != null && (
+          {lead.qualification_score != null && scoreBreakdownExpanded && (
             <div className="mt-3">
-              <ScoreBreakdown factors={lead.qualification_reason?.factors} />
+              <ScoreBreakdownPanel factors={lead.qualification_reason?.factors} />
             </div>
           )}
           {aiAnalysis && aiAnalysis.status === 'AVAILABLE' && (
