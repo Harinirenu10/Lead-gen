@@ -1,100 +1,50 @@
-# SBI LeadGen Intelligence Platform - Backend API
+# SBI LeadGen Intelligence Platform
 
-Modular Express.js backend powered by MySQL (`sbi_leadgen` database) to support discovery research, recommendations, and proposal workflows.
+An internal lead-generation and qualification tool for SBI relationship managers. It scrapes public government e-tender portals, enriches winning companies with corporate-registry and financial data, runs a deterministic + AI-assisted scoring pipeline to qualify each tender as a banking lead, and takes surviving leads through a human-in-the-loop proposal and outreach workflow. A React dashboard covers the tender pipeline, human review, communication drafts, and analytics.
 
-## Prerequisites
-We have configured a portable Node.js instance inside `_node_temp` in case Node is not installed globally on your machine. You can use either your system's global node/npm or the portable instance.
+## Project Structure
 
-A running MySQL Server (8.0.16+ recommended, for native `CHECK` constraint support) is also required. See "Database Setup" below.
+```
+lead-gen-agent/
+├── backend/    Express.js API + MySQL + scraping/AI jobs
+└── frontend/   React 19 + Vite + TypeScript dashboard
+```
 
----
+`backend/` and `frontend/` are independent projects — no root `package.json`.
 
-## 1. Install Dependencies
-If you have a global Node.js installation, run:
+## Tech Stack
+
+- **Backend:** Node.js (Express 4), MySQL, JWT auth, Playwright (scraping), Ollama (AI scoring/proposals), OpenAI (select jobs)
+- **Frontend:** React 19 + TypeScript, Vite, React Router v7, TanStack Query, Tailwind CSS v4
+
+## What It Does
+
+1. **Scrape** tender listings from TenderBook and CPPP eProcurement
+2. **Enrich** with MCA company data and Probe42 financial reports
+3. **Qualify** each lead via a deterministic scoring pipeline
+4. **Propose** a banking product for qualified leads, reviewed by a human
+5. **Communicate** an approved outreach email, reviewed before sending
+6. **Present** it all in a dashboard: Dashboard, Tender Leads, Human Review, Communication, Analytics, Settings
+
+## Setup
+
+**Backend**
 ```bash
+cd backend
 npm install
+npx playwright install chromium   # only if running scrapers
+cp .env.example .env              # fill in DB, JWT, OLLAMA_BASE_URL, OLLAMA_DEFAULT_MODEL
+npm run db:init
+npm run dev                       # http://localhost:5000
 ```
 
-If you are using the portable node instance, run:
-```powershell
-$env:PATH = "c:\Users\Manimoli.Tamilselvan\Desktop\Lead gen agent\_node_temp\node-v22.11.0-win-x64;" + $env:PATH
+**Frontend**
+```bash
+cd frontend
 npm install
+npm run dev                       # http://localhost:3000
 ```
 
----
+## Environment Variables
 
-## 2. Database Setup
-1. Copy `.env.example` to `.env` and fill in your local MySQL credentials:
-   ```bash
-   cp .env.example .env
-   ```
-2. Create the database, tables, and seed dummy data in one step:
-   ```bash
-   npm run db:init
-   ```
-   This connects to MySQL using the values in `.env`, creates the `sbi_leadgen` database if it doesn't exist, applies `src/db/schema.sql`, and seeds the demo dataset if the tables are empty. It also runs automatically every time the server starts (`npm run dev` / `npm start`), so this step is optional but useful for a first-time check.
-
----
-
-## 3. Run the Server
-Starts the Express server on port `5000` with automatic reloading enabled:
-
-**Global Node:**
-```bash
-npm run dev
-```
-
-**Portable Node:**
-```powershell
-$env:PATH = "c:\Users\Manimoli.Tamilselvan\Desktop\Lead gen agent\_node_temp\node-v22.11.0-win-x64;" + $env:PATH
-npm run dev
-```
-
----
-
-## 4. Run Integration Tests
-Runs the test suite inside `verify.js` which verifies database seeding, routing, joins, and endpoint triggers:
-
-**Global Node:**
-```bash
-node verify.js
-```
-
-**Portable Node:**
-```powershell
-$env:PATH = "c:\Users\Manimoli.Tamilselvan\Desktop\Lead gen agent\_node_temp\node-v22.11.0-win-x64;" + $env:PATH
-node verify.js
-```
-
----
-
-## 5. API Documentation
-
-### CORS
-CORS is configured to allow requests from the React frontend running on `http://localhost:3000`.
-
-### 1. `POST /api/v1/discovery/research`
-Initiates a new company record placeholder.
-- **Headers:** `Content-Type: application/json`
-- **Body:**
-  ```json
-  {
-    "name": "BioTech Innovations",
-    "sector": "Healthcare",
-    "data_source_url": "https://biotechinn.com",
-    "tags": "biotech,health",
-    "opportunity_score": 82,
-    "risk_score": 40
-  }
-  ```
-
-### 2. `GET /api/v1/discovery/recommendations`
-Retrieves all companies joined with their sector's risk states, predictive needs, and proposals.
-- **Filters:**
-  - `sector` (e.g. `?sector=SaaS`)
-  - `minOpportunityScore` (e.g. `?minOpportunityScore=80`)
-  - `opportunityScore` (e.g. `?opportunityScore=85`)
-
-### 3. `PUT /api/v1/proposals/:id/approve`
-Approves a proposal and triggers the email outreach hook.
-- **Path Param:** `:id` - The numeric proposal ID to approve.
+Required beyond `.env.example`: `OLLAMA_BASE_URL`, `OLLAMA_DEFAULT_MODEL` (qualification/proposal generation will fail without these). Optional: `OPENAI_API_KEY` (only for a few legacy jobs), `DATA_GOV_IN_API_KEY` (MCA data jobs).
