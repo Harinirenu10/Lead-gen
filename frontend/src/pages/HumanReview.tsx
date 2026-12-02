@@ -412,7 +412,7 @@ function ProposalReviewPanel({ lead, tenderId }: { lead: Lead; tenderId: string 
           )}
         </div>
 
-        {proposal.rationale.length > 0 && (
+        {Array.isArray(proposal.rationale) && proposal.rationale.length > 0 && (
           <div className="mt-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Rationale</p>
             <ul className="mt-2 grid gap-1 text-sm text-ink">

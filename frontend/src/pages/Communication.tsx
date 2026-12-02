@@ -459,7 +459,7 @@ function CommunicationPanel({ tenderId }: { tenderId: string }) {
             <Field label="Recommended Product" value={communication.recommendedProduct?.name ?? 'Not confidently identified'} />
             <Field label="Proposal Score" value={communication.proposalScore} />
           </div>
-          {communication.rationale.length > 0 && (
+          {Array.isArray(communication.rationale) && communication.rationale.length > 0 && (
             <div className="mt-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Rationale</p>
               <ul className="mt-1.5 grid gap-1 text-xs text-ink-soft">
