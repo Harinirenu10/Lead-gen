@@ -469,11 +469,11 @@ function CommunicationPanel({ tenderId }: { tenderId: string }) {
               </ul>
             </div>
           )}
-          {communication.missingInformation.length > 0 && (
+          {Array.isArray(communication.missingInformation) && communication.missingInformation.length > 0 && (
             <div className="mt-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Missing Information</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
-                {communication.missingInformation.map((item) => (
+                {(Array.isArray(communication.missingInformation) ? communication.missingInformation : []).map((item) => (
                   <StatusBadge key={item} tone="neutral">{item}</StatusBadge>
                 ))}
               </div>

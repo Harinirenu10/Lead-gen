@@ -425,7 +425,7 @@ function ProposalReviewPanel({ lead, tenderId }: { lead: Lead; tenderId: string 
           </div>
         )}
 
-        {proposal.missingInformation.length > 0 && (
+        {Array.isArray(proposal.missingInformation) && proposal.missingInformation.length > 0 && (
           <div className="mt-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Missing Information</p>
             {/* Deliberately not StatusBadge (solid fill, used for states/
@@ -434,7 +434,7 @@ function ProposalReviewPanel({ lead, tenderId }: { lead: Lead; tenderId: string 
                 clickable action, distinguishing it from the pipeline/
                 qualification/proposal badges above. */}
             <div className="mt-2 flex flex-wrap gap-2">
-              {proposal.missingInformation.map((item) => (
+              {(Array.isArray(proposal.missingInformation) ? proposal.missingInformation : []).map((item) => (
                 <span
                   key={item}
                   className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-hairline-strong bg-surface px-2.5 py-1 text-xs font-medium leading-none text-ink-muted"
